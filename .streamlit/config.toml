@@ -1,0 +1,26 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"
+headless = true
+enableCORS = true
+enableXsrfProtection = true
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#64e4d7"
+backgroundColor = "#081421"
+secondaryBackgroundColor = "#122d40"
+textColor = "#edf5fc"
+font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#0d2030"
+secondaryBackgroundColor = "#122d40"
+textColor = "#edf5fc"
+primaryColor = "#64e4d7"

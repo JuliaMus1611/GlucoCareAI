@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/app.py
+!/inference.py
+!/metrics.json
+!/.streamlit/
+!/.streamlit/config.toml
+!/requirements.txt
+!/LICENSE
+!/README.md
+!/MODEL_CARD.md
+!/DATA_LICENSES.md
+!/THIRD_PARTY_NOTICES.md
