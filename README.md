@@ -1,5 +1,9 @@
 # GlucoCare AI
 
+[Open the interactive synthetic demo](https://juliamus1611.github.io/GlucoCareAI/)
+
+The web demo replays 27 steps across three fixed scenarios. Predictions and alarm states were computed in advance on a private server using the dashboard. Only rounded outputs and synthetic readings are embedded. No live inference, model files, personal input or ads. For the original Streamlit interface see the setup below.
+
 An offline Streamlit demonstration of two LightGBM models using six five-minute glucose measurements. REG estimates a single value at +30 minutes. HIPO v2 Full estimates the probability of a new low-glucose episode within 30 minutes. Plotly separates observations from the single future point.
 
 **Research and education only. No clinical validation. Never use for monitoring, diagnosis, treatment or emergency alerts.** The interface accepts only built-in synthetic scenarios.

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>GlucoCare AI · Synthetic CGM simulation</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--teal:#5ce6d0;--muted:#aec3d3;--line:#253f53;--gold:#ffce83}
+body{margin:0;background:#071420;color:#f1f8fe;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,93%);margin:auto;padding:21px 0}
+header,nav,.row,.keys,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.8px;display:flex;align-items:center;gap:9px}
+em,a{color:var(--teal);font-style:normal}
+a{text-underline-offset:4px}
+small,.keys,footer,.note{font-size:14px;color:var(--muted)}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-1px;margin:22px 0 6px}
+p{margin:6px 0 18px;color:var(--muted)}
+nav{margin:18px 0}
+select,button{border:1px solid #446075;background:#102839;border-radius:9px;font:inherit;color:inherit;padding:10px 15px;cursor:pointer;min-height:46px}
+select{min-width:215px}button:hover,select:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+#next{background:var(--teal);color:#08262b;font-weight:700;border:0}
+#next:disabled{opacity:.6;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+article,section{background:#0d2030;border:1px solid var(--line);border-radius:15px;padding:17px 20px}
+strong{font-size:clamp(23px,2.7vw,34px);letter-spacing:-.8px;line-height:1.2}
+.value{margin-top:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#status{font-size:clamp(19px,2vw,25px);padding-top:4px}
+#now{color:var(--teal)}#forecast{color:#b6baff}
+section{margin:14px 0}
+h2{font-size:20px;margin:0}
+.keys{justify-content:flex-start;gap:18px}
+.keys span:first-child{color:var(--teal)}.keys span:nth-child(2){color:#b6baff}
+#chart{display:block;width:100%;height:clamp(250px,33vh,350px);margin:12px 0}
+.note{border-top:1px solid var(--line);padding-top:13px}
+footer{padding:10px 0}
+@media(max-width:850px){.cards{grid-template-columns:1fr 1fr}article,section{padding:13px}.row{gap:9px}}
+@media(max-width:560px){nav .row,select{width:100%}#next{flex:1}article small{font-size:13px}.cards{gap:8px}article{padding:12px 9px}.brand{font-size:20px}header{gap:6px}.keys{gap:10px}#status{font-size:18px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5ce6d0"/><path d="M4 19H11L15 10L20 26L24 16L26 19H32" fill="none" stroke="#09232f" stroke-width="2.6" stroke-linejoin="round"/></svg>GlucoCare <em>AI</em></div><small>Research demo · Synthetic data only</small></header>
+<h1>Glucose simulation</h1>
+<p>Explore how a five-minute change in glucose affects the 30-minute forecast and early warning.</p>
+<nav aria-label="Simulation controls"><div class="row"><select id="scenario" aria-label="Synthetic scenario"></select><small id="progress"></small></div>
+<div class="row"><button id="reset">Reset</button><button id="next">Next reading (+5 min)</button></div></nav>
+<div class="cards" aria-live="polite">
+<article><small>Current glucose</small><div class="value"><strong id="now"></strong><small>mg/dL</small></div></article>
+<article><small>REG forecast · +30 min</small><div class="value"><strong id="forecast"></strong><small>mg/dL</small></div></article>
+<article><small>HIPO risk · next 30 min</small><div class="value"><strong id="risk"></strong></div></article>
+<article><small>Alert status</small><div class="value"><strong id="status"></strong></div></article>
+</div>
+<section><div class="row"><h2>Glucose trajectory</h2><div class="keys"><span>● CGM history</span><span>◆ REG at +30 min</span></div></div>
+<svg id="chart" role="img" aria-label="Synthetic glucose history and one forecast point"></svg>
+<div class="note" id="detail"></div></section>
+<p class="note"><b>Not clinically validated.</b> For education only. Do not use for treatment, monitoring or emergency alerts.</p>
+<p class="note">This interactive replay uses rounded results computed in advance on a private server. No live inference or personal readings. Both models and the calibrator stay private. GitHub Pages hosts this site and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitor IP addresses</a> for security.</p>
+<footer><span>GlucoCare AI · LightGBM</span><div class="row"><a href="https://github.com/JuliaMus1611/GlucoCareAI">Source code</a><a href="https://github.com/JuliaMus1611/GlucoCareAI/blob/main/MODEL_CARD.md">Model card</a><a href="https://github.com/JuliaMus1611/GlucoCareAI/blob/main/DATA_LICENSES.md">Study credits</a></div></footer>
+</main>
+<script>
+'use strict';
+const presets=[{"name": "Falling glucose", "history": [145, 138, 130, 120, 107, 94, 82, 73, 65, 61, 75, 82, 91, 100, 105, 110, 115, 120], "steps": [[84.0, 43.5, "Simulated alert"], [81.5, 57.6, "Cooldown blocked"], [84.8, 81.8, "Cooldown blocked"], [86.1, null, "Not eligible"], [86.4, null, "Not eligible"], [124.1, null, "Not eligible"], [118.7, null, "Not eligible"], [124.3, null, "Not eligible"], [129.4, 0.5, "No new alert"], [123.5, 0.9, "No new alert"], [126.1, 0.8, "No new alert"], [131.1, 0.3, "No new alert"], [138.4, 0.3, "No new alert"]]}, {"name": "Stable glucose", "history": [115, 116, 114, 117, 115, 116, 118, 116, 115, 117, 116, 119], "steps": [[118.6, 0.1, "No new alert"], [124.7, 0.1, "No new alert"], [114.4, 0.3, "No new alert"], [113.5, 0.1, "No new alert"], [121.9, 0.1, "No new alert"], [117.0, 0.3, "No new alert"], [127.4, 0.1, "No new alert"]]}, {"name": "Rising glucose", "history": [110, 120, 133, 149, 166, 183, 197, 211, 224, 235, 244, 250], "steps": [[224.9, 0.0, "No new alert"], [231.3, 0.0, "No new alert"], [245.5, 0.0, "No new alert"], [254.5, 0.0, "No new alert"], [259.6, 0.0, "No new alert"], [261.1, 0.0, "No new alert"], [260.1, 0.0, "No new alert"]]}];
+const el=id=>document.getElementById(id);
+let step=0;
+presets.forEach((s,i)=>el('scenario').add(new Option(s.name,i)));
+function draw(){
+ const scene=presets[el('scenario').selectedIndex],g=scene.history.slice(0,6+step);
+ const [reg,risk,status]=scene.steps[step],now=(g.length-1)*5;
+ el('now').textContent=g.at(-1);
+ el('forecast').textContent=reg.toFixed(1);
+ el('risk').textContent=risk===null?'N/A':risk.toFixed(1)+'%';
+ el('status').textContent=status;
+ el('status').style.color=status==='Simulated alert'?'#ffce83':'#eff8ff';
+ el('progress').textContent='Step '+(step+1)+' of '+scene.steps.length;
+ const end=step===scene.steps.length-1;
+ el('next').disabled=end;el('next').textContent=end?'End of scenario':'Next reading (+5 min)';
+ el('detail').textContent=({'Simulated alert':'The calibrated risk reached the alert threshold. A 60-minute cooldown starts now.','Cooldown blocked':'Risk meets the threshold, but the 60-minute cooldown suppresses another alert.','Not eligible':'New-onset risk is withheld during low glucose or recovery.','No new alert':'The estimated risk is below the alert threshold.'})[status]+' Threshold: 33.40% (rounded).';
+ const svg=el('chart'),w=svg.clientWidth,h=svg.clientHeight,l=37,r=w-25,b=h-45;
+ const high=Math.ceil(Math.max(200,reg+15,...g.map(v=>v+15))/20)*20;
+ const x=t=>l+t/(now+30)*(r-l),y=v=>b-(v-40)/(high-40)*(b-24);
+ const teal='#5ce6d0',purple='#b6baff',grey='#aec3d3';
+ let html='';
+ function label(a,d,v,c=grey,anchor='middle'){html+='<text x="'+a+'" y="'+d+'" font-size="12" fill="'+c+'" text-anchor="'+anchor+'">'+v+'</text>'}
+ function line(a,d,c,f,col){html+='<line x1="'+a+'" y1="'+d+'" x2="'+c+'" y2="'+f+'" stroke="'+col+'" stroke-dasharray="5 5"/>'}
+ label(0,12,'mg/dL',grey,'start');
+ for(const v of [40,70,100,140,180,...(high>=240?[220]:[]),high]){
+  const col=v===70||v===180?'#edbd80':grey;
+  line(l,y(v),r,y(v),col===grey?'#2a4457':'#9a815f');label(l-6,y(v)+4,v,col,'end')
+ }
+ line(x(now),23,x(now),b,teal);
+ for(let t=0;t<now;t+=w<490?20:10)if(x(now)-x(t)>38)label(x(t),b+17,t-now);
+ label(x(now),b+17,'Now',teal);label(r,b+17,'+30',purple);label((l+r)/2,h-4,'Minutes from current reading');
+ html+='<polyline fill="none" stroke="'+teal+'" stroke-width="3" points="'+g.map((v,i)=>x(i*5)+','+y(v)).join(' ')+'"/>';
+ g.forEach((v,i)=>{html+='<circle cx="'+x(i*5)+'" cy="'+y(v)+'" r="'+(i===g.length-1?6:3.5)+'" fill="'+teal+'" stroke="#0d2030"><title>'+v+' mg/dL</title></circle>'});
+ html+='<path d="M'+r+' '+y(reg)+' m0 -8 l8 8 -8 8 -8 -8Z" fill="'+purple+'"/>';
+ label(r,y(reg)-13,reg.toFixed(1),purple);
+ svg.innerHTML=html
+}
+el('next').onclick=()=>{if(!el('next').disabled){step++;draw()}};
+el('scenario').onchange=el('reset').onclick=()=>{step=0;draw()};
+window.addEventListener('resize',draw);draw();
+</script></body></html>
